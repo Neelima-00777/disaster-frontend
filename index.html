@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disaster Relief Support Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+
+  <!-- Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+  <header class="topbar">
+    <div></div>
+    <button id="lang-toggle" class="lang-btn" title="தமிழ் / English">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/8/87/Tamil-A.svg" alt="Tamil" />
+    </button>
+  </header>
+
+  <main class="center">
+    <div class="glass-card fade-in">
+      <h1 class="title">Disaster Relief Support Platform</h1>
+      <h2 class="subtitle" id="tamil-title">பேரிடர் நிவாரண உதவி தளம்</h2>
+
+      <div class="login-options">
+        <div class="login-card" onclick="redirect('user')">
+          <i class="ri-user-3-fill"></i>
+          <p>User</p>
+        </div>
+        <div class="login-card" onclick="redirect('admin')">
+          <i class="ri-shield-user-fill"></i>
+          <p>Admin</p>
+        </div>
+        <div class="login-card" onclick="redirect('volunteer')">
+          <i class="ri-team-fill"></i>
+          <p>Volunteer</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 Disaster Relief Support Platform</p>
+  </footer>
+  <button id="lang-toggle" class="lang-btn" title="Switch Language">தமிழ்</button>
+  <script src="lang.js"></script>
+
+</body>
+</html>

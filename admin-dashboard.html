@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard — Disaster Relief</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg1:#071021; --bg2:#0f2a3d; --glass: rgba(255,255,255,0.04);
+      --accent: linear-gradient(90deg,#00e0ff,#ff007f);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --muted: #9fb2c6;
+    }
+    *{box-sizing:border-box}
+    body,html{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:#e6f0f6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Page layout */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 60px 1fr;
+      gap: 18px;
+      height: 100vh;
+      padding: 18px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      grid-row: 1 / span 2;
+      background: var(--glass);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(10px);
+    }
+    .brand { font-weight:700; font-size:18px; color:#fff; margin-bottom:18px; letter-spacing:0.4px }
+    .nav { display:flex; flex-direction:column; gap:8px; }
+    .nav button {
+      background:transparent; border:0; color:var(--muted); padding:10px 12px; text-align:left; border-radius:8px; cursor:pointer;
+    }
+    .nav button:hover{ background: rgba(255,255,255,0.03); color:#fff }
+
+    .profile-card {
+      margin-top:18px;
+      padding:12px; border-radius:10px; background: rgba(0,0,0,0.2); color:#fff;
+    }
+    .profile-row{ display:flex; gap:12px; align-items:center }
+    .avatar { width:56px;height:56px;border-radius:50%; background: linear-gradient(135deg,#223,#556); display:flex;align-items:center;justify-content:center;font-weight:700 }
+    .small{ font-size:13px; color:var(--muted) }
+
+    /* Header */
+    header.topbar {
+      grid-column: 2;
+      height:60px;
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 10px 20px;
+      background: transparent;
+    }
+    .top-actions { display:flex; gap:12px; align-items:center }
+    .icon-btn { background:var(--glass); border:0; padding:10px;border-radius:10px; cursor:pointer; color:#fff }
+
+    /* Main content grid */
+    .main {
+      grid-column: 2;
+      background: transparent;
+      display: grid;
+      grid-template-rows: 1fr 320px; /* top (map 50%), bottom grid for cards/tables */
+      gap: 18px;
+    }
+
+    /* Top row: map + quick stats */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--glass);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    #map { width:100%; height:100%; border-radius:10px; overflow:hidden }
+    .quick-stats { display:flex; flex-direction:column; gap:12px }
+
+    .stat {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px; border-radius:10px; background: rgba(255,255,255,0.02)
+    }
+    .stat h3{ margin:0; font-size:20px }
+    .stat p{ margin:0; color:var(--muted) }
+
+    /* Bottom area: charts + tables */
+    .bottom-grid {
+      display:grid;
+      grid-template-columns: 1fr 420px;
+      gap: 18px;
+    }
+
+    .alert-list { display:flex; flex-direction:column; gap:10px; max-height:100%; overflow:auto; padding-right:6px }
+    .alert-item { padding:10px; border-radius:8px; background: rgba(255,255,255,0.02); display:flex; justify-content:space-between; align-items:center }
+    .alert-meta { display:flex; flex-direction:column; gap:6px }
+
+    table { width:100%; border-collapse:collapse; color:#e6f0f6; }
+    table th, table td { text-align:left; padding:10px; border-bottom:1px solid rgba(255,255,255,0.03); font-size:14px }
+    .small-muted{ color:var(--muted); font-size:13px }
+
+    .notifications { display:flex; flex-direction:column; gap:8px; max-height:420px; overflow:auto; padding-right:6px }
+
+    /* Buttons */
+    .btn { padding:8px 12px; border-radius:8px; border:0; cursor:pointer; color:#fff }
+    .btn-danger { background: linear-gradient(90deg,#ff416c,#ff4b2b) }
+    .btn-primary { background: linear-gradient(90deg,#00c6ff,#0072ff) }
+
+    /* responsive */
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: 70px auto; padding:12px }
+      .sidebar { grid-row:1; grid-column:1; display:flex; flex-direction:row; overflow:auto; gap:12px }
+      header.topbar{grid-column:1}
+      .main { grid-column:1; grid-row:2 }
+      .top-grid { grid-template-columns: 1fr }
+      .bottom-grid { grid-template-columns: 1fr }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">Disaster Relief — Admin</div>
+
+      <nav class="nav">
+        <button onclick="navTo('dashboard')">Dashboard</button>
+        <button onclick="navTo('alerts')">Active SOS Alerts</button>
+        <button onclick="navTo('volunteers')">Volunteer Management</button>
+        <button onclick="navTo('notifications')">Notifications</button>
+        <button onclick="navTo('profile')">Profile</button>
+      </nav>
+
+      <div class="profile-card">
+        <div class="profile-row">
+          <div class="avatar" id="sidebarAvatar">A</div>
+          <div>
+            <div id="adminNameDisplay" style="font-weight:600">Admin</div>
+            <div class="small">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div style="font-weight:700">Admin Dashboard</div>
+      <div class="top-actions">
+        <button class="icon-btn" title="Create alert" onclick="openCreateAlert()">＋ Alert</button>
+        <button class="icon-btn" title="Refresh" onclick="renderAll()">⟳</button>
+      </div>
+    </header>
+
+    <!-- Main area -->
+    <main class="main">
+
+      <!-- TOP: Map + Quick stats -->
+      <div class="top-grid">
+        <div class="card" style="height:100%">
+          <div id="map"></div>
+        </div>
+
+        <div class="card quick-stats">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Overview</strong><div class="small-muted">Real-time snapshot</div></div>
+            <div id="liveClock" class="small-muted"></div>
+          </div>
+
+          <div class="stat">
+            <div>
+              <h3 id="statActive">0</h3>
+              <p class="small-muted">Active SOS</p>
+            </div>
+            <div class="small-muted">⏱️ updated</div>
+          </div>
+
+          <div class="stat">
+            <div>
+              <h3 id="statCompleted">0</h3>
+              <p class="small-muted">Resolved</p>
+            </div>
+            <div class="small-muted">✔️ total</div>
+          </div>
+
+          <div class="stat">
+            <div>
+              <h3 id="statVolunteers">0</h3>
+              <p class="small-muted">Active Volunteers</p>
+            </div>
+            <div class="small-muted">👥 live</div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <canvas id="alertsTrend" height="140"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM: Alerts list + Volunteers/Notifications -->
+      <div class="bottom-grid">
+        <div class="card">
+          <h3 style="margin:0 0 12px 0">Active SOS Alerts</h3>
+          <div id="alertsContainer" class="alert-list">
+            <!-- Empty by default - populate via addAlert({...}) -->
+            <div id="alertsEmpty" class="small-muted">No alerts yet. Use addAlert() to push real-time data.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="card" style="height:50%">
+            <h3 style="margin:0 0 12px 0">Volunteer Management</h3>
+            <div style="overflow:auto; max-height:230px">
+              <table id="volTable">
+                <thead><tr><th>Name</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr id="volEmpty"><td colspan="4" class="small-muted">No volunteers. Use addVolunteer() to add one.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card" style="height:50%">
+            <h3 style="margin:0 0 12px 0">Notifications</h3>
+            <div id="notificationsPanel" class="notifications">
+              <div id="notifEmpty" class="small-muted">No notifications. Use addNotification('...').</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    /*********************
+     * ADMIN DASHBOARD CORE
+     * No dummy data — empty until you push live data via functions below
+     *********************/
+
+    // map + markers containers
+    let map, markers = {};
+
+    // in-memory stores (you may replace with live DB handlers)
+    const ALERTS = {};      // keyed by id => {id,name,message,lat,lng,status,...}
+    const VOLS = {};        // keyed by id => {id,name,phone,status}
+
+    // initialize map
+    function initMap() {
+      map = L.map('map', { zoomControl:true }).setView([13.0827, 80.2707], 6);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    }
+
+    // utility: unique id (for client-side)
+    function uid(prefix='u') {
+      return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    }
+
+    // ========== ALERT API (use these from your live data source) ==========
+    // addAlert({ id?, name, message, latitude, longitude, status })
+    function addAlert(alert) {
+      const id = alert.id || uid('a');
+      ALERTS[id] = { id, ...alert };
+      renderAlertItem(id);
+      updateMarker(id);
+      updateStats();
+    }
+
+    // updateAlertStatus(id, status)
+    function updateAlertStatus(id, status) {
+      if (!ALERTS[id]) return;
+      ALERTS[id].status = status;
+      renderAlertItem(id);
+      updateMarker(id);
+      updateStats();
+    }
+
+    // remove alert
+    function removeAlert(id) {
+      if (!ALERTS[id]) return;
+      delete ALERTS[id];
+      // remove DOM and marker
+      const el = document.getElementById('alert-'+id);
+      if (el) el.remove();
+      if (markers[id]) { map.removeLayer(markers[id]); delete markers[id]; }
+      updateStats();
+    }
+
+    // render single alert in list
+    function renderAlertItem(id) {
+      const data = ALERTS[id];
+      const container = document.getElementById('alertsContainer');
+      const empty = document.getElementById('alertsEmpty');
+      if (empty) empty.remove();
+
+      let el = document.getElementById('alert-'+id);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'alert-'+id;
+        el.className = 'alert-item';
+        container.prepend(el);
+      }
+      el.innerHTML = `
+        <div class="alert-meta">
+          <div style="display:flex;gap:10px;align-items:center">
+            <strong>${escapeHtml(data.name || 'Unknown')}</strong>
+            <span class="small-muted">${data.timestamp ? new Date(data.timestamp).toLocaleString() : ''}</span>
+          </div>
+          <div class="small-muted">${escapeHtml(data.message || '')}</div>
+          <div class="small-muted">${data.latitude && data.longitude ? (Number(data.latitude).toFixed(4) + ', ' + Number(data.longitude).toFixed(4)) : ''}</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <div class="small-muted">Status: <strong>${escapeHtml(data.status || 'Pending')}</strong></div>
+          <div>
+            ${data.status !== 'Rescued' ? `<button class="btn btn-primary" onclick="assignToVolunteer('${id}')">Assign</button>` : ''}
+            <button class="btn btn-danger" onclick="updateAlertStatus('${id}','Rescued')">Mark Rescued</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // create/update marker
+    function updateMarker(id) {
+      const data = ALERTS[id];
+      if (!data || !data.latitude || !data.longitude) return;
+      // remove old marker
+      if (markers[id]) { map.removeLayer(markers[id]); delete markers[id]; }
+      const color = (data.status && data.status.toLowerCase() === 'rescued') ? 'green' : 'red';
+      const m = L.circle([data.latitude, data.longitude], { color, radius: 700, fillOpacity: 0.2 }).addTo(map);
+      m.bindPopup(`<b>${escapeHtml(data.name || 'Unknown')}</b><br>${escapeHtml(data.message || '')}<br>Status: ${escapeHtml(data.status || '')}`);
+      markers[id] = m;
+    }
+
+    // ========== VOLUNTEER API ==========
+    // addVolunteer({ id?, name, phone, status })
+    function addVolunteer(vol) {
+      const id = vol.id || uid('v');
+      VOLS[id] = { id, ...vol };
+      renderVolunteerTable();
+      updateStats();
+    }
+
+    function updateVolunteerStatus(id, status) {
+      if (!VOLS[id]) return;
+      VOLS[id].status = status;
+      renderVolunteerTable();
+      updateStats();
+    }
+
+    function renderVolunteerTable() {
+      const tbody = document.querySelector('#volTable tbody');
+      tbody.innerHTML = '';
+      const keys = Object.keys(VOLS);
+      if (keys.length === 0) {
+        const tr = document.createElement('tr');
+        tr.id = 'volEmpty';
+        tr.innerHTML = `<td colspan="4" class="small-muted">No volunteers. Use addVolunteer()</td>`;
+        tbody.appendChild(tr);
+        return;
+      }
+      keys.forEach(k => {
+        const v = VOLS[k];
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(v.name || '')}</td>
+          <td>${escapeHtml(v.phone || '')}</td>
+          <td>${escapeHtml(v.status || 'offline')}</td>
+          <td>
+            <button class="btn btn-primary" onclick="pingVolunteer('${k}')">Ping</button>
+            <button class="btn" style="background:#444;color:#fff" onclick="removeVolunteer('${k}')">Remove</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function removeVolunteer(id) {
+      delete VOLS[id];
+      renderVolunteerTable();
+      updateStats();
+    }
+
+    function pingVolunteer(id) {
+      const v = VOLS[id];
+      if (!v) return;
+      addNotification(`Ping sent to ${v.name} (${v.phone || 'no phone'})`);
+    }
+
+    // ========== NOTIFICATIONS API ==========
+    function addNotification(text) {
+      const panel = document.getElementById('notificationsPanel');
+      const empty = document.getElementById('notifEmpty');
+      if (empty) empty.remove();
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.style.padding = '8px';
+      el.style.marginBottom = '6px';
+      el.innerHTML = `<div style="display:flex;justify-content:space-between"><div>${escapeHtml(text)}</div><div class="small-muted">${new Date().toLocaleTimeString()}</div></div>`;
+      panel.prepend(el);
+    }
+
+    // ========== ASSIGNMENT (example) ==========
+    function assignToVolunteer(alertId) {
+      // This is a trivial UI action - integrate with your assignment logic
+      addNotification(`Assign dialog opened for alert ${alertId}`);
+      // Example: open modal to pick volunteer — not implemented here
+    }
+
+    // ========== METRICS & CHARTS ==========
+    let trendChart;
+    function initCharts() {
+      const ctx = document.getElementById('alertsTrend').getContext('2d');
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Alerts', data: [], tension:0.3, borderColor:'#ff7a7a', backgroundColor:'rgba(255,122,122,0.08)' }] },
+        options: { responsive:true, plugins:{legend:{display:false}} , scales:{y:{beginAtZero:true}} }
+      });
+    }
+
+    function updateStats(){
+      const alerts = Object.values(ALERTS);
+      const active = alerts.filter(a => a.status !== 'Rescued').length;
+      const completed = alerts.filter(a => a.status === 'Rescued').length;
+      const volunteersActive = Object.values(VOLS).filter(v => v.status === 'online' || v.status === 'available').length;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statCompleted').textContent = completed;
+      document.getElementById('statVolunteers').textContent = volunteersActive;
+
+      // update trend chart: push timestamped counts (simple)
+      if (trendChart) {
+        const t = new Date().toLocaleTimeString();
+        trendChart.data.labels.push(t);
+        trendChart.data.datasets[0].data.push(active + completed);
+        if (trendChart.data.labels.length > 20) { trendChart.data.labels.shift(); trendChart.data.datasets[0].data.shift(); }
+        trendChart.update();
+      }
+    }
+
+    // ========== RENDER ALL ==========
+    function renderAll() {
+      // re-render lists and markers (safe to call)
+      Object.keys(ALERTS).forEach(renderAlertItem);
+      renderVolunteerTable();
+      Object.keys(ALERTS).forEach(updateMarker);
+      updateStats();
+    }
+
+    // ========== small helpers ==========
+    function escapeHtml(s){ if (!s) return ''; return String(s).replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function openCreateAlert() {
+      // simple prompt flow — replace with a modal UI if desired
+      const name = prompt('Victim name (leave blank for anonymous):');
+      const message = prompt('Short message / issue:');
+      const lat = parseFloat(prompt('Latitude (e.g. 13.0827):', '13.0827'));
+      const lng = parseFloat(prompt('Longitude (e.g. 80.2707):', '80.2707'));
+      if (message) {
+        addAlert({ name, message, latitude: lat, longitude: lng, timestamp: new Date().toISOString(), status: 'Pending' });
+        addNotification('Manual alert created by admin');
+      }
+    }
+
+    // nav helper (scrolls to sections / can be extended)
+    function navTo(key) {
+      if (key === 'alerts') document.getElementById('alertsContainer').scrollIntoView({behavior:'smooth'});
+      if (key === 'volunteers') document.getElementById('volTable').scrollIntoView({behavior:'smooth'});
+      if (key === 'notifications') document.getElementById('notificationsPanel').scrollIntoView({behavior:'smooth'});
+      if (key === 'profile') window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    // small admin profile setter
+    function setAdminProfile({ name, initials, color }) {
+      document.getElementById('adminNameDisplay').textContent = name || 'Admin';
+      const avatar = document.getElementById('sidebarAvatar');
+      avatar.textContent = initials || (name ? name.split(' ').map(x=>x[0]).slice(0,2).join('') : 'A');
+      if (color) avatar.style.background = color;
+    }
+
+    // helper: update live clock
+    function startClock() {
+      const el = document.getElementById('liveClock');
+      setInterval(()=> el.textContent = new Date().toLocaleString(), 1000);
+    }
+
+    // ========== BOOTSTRAP UI ==========
+    (function boot() {
+      initMap();
+      initCharts();
+      startClock();
+      renderAll();
+      // Note: nothing added to ALERTS/VOLS by default — use the public APIs exposed below.
+    })();
+
+    /* ==========================
+       Public APIs (call these from your integration)
+       Example usage (from console or another script):
+         addAlert({ id:'a1', name:'Rahul', message:'Flood', latitude:13.08, longitude:80.27, status:'Pending' })
+         addVolunteer({ id:'v1', name:'Priya', phone:'9999999999', status:'available' })
+         addNotification('New SOS received from Chennai')
+         updateAlertStatus('a1','Rescued')
+    =========================== */
+    window.addAlert = addAlert;
+    window.updateAlertStatus = updateAlertStatus;
+    window.removeAlert = removeAlert;
+    window.addVolunteer = addVolunteer;
+    window.updateVolunteerStatus = updateVolunteerStatus;
+    window.removeVolunteer = removeVolunteer;
+    window.addNotification = addNotification;
+    window.setAdminProfile = setAdminProfile;
+    window.renderAll = renderAll;
+
+  </script>
+  <button id="lang-toggle" class="lang-btn" title="Switch Language">தமிழ்</button>
+  <script src="lang.js"></script>
+</body>
+</html>

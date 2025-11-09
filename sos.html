@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Alert - Disaster Relief Support Platform</title>
+
+  <!-- Remix Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="sos.css">
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script defer src="sos.js"></script>
+</head>
+
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <a href="index.html" class="home-btn"><i class="ri-home-4-line"></i></a>
+    <h1 id="title-en">Disaster Relief Support Platform</h1>
+    <h1 id="title-ta" class="hidden">பேரிடர் நிவாரண உதவி தளம்</h1>
+    <button id="lang-toggle" class="lang-btn" title="தமிழ் / English">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/8/87/Tamil-A.svg" alt="Tamil" />
+    </button>
+  </header>
+
+  <!-- Main Section -->
+  <main class="container">
+    <div class="glass-card">
+      <h2 id="form-title-en" class="form-title">🚨 Raise SOS Alert</h2>
+      <h2 id="form-title-ta" class="form-title hidden">🚨 எஸ்.ஓ.எஸ் எச்சரிக்கையை பதிவு செய்யவும்</h2>
+
+      <form id="sosForm">
+        <div class="input-group">
+          <i class="ri-user-3-fill"></i>
+          <input type="text" id="name" placeholder="Name / பெயர் (optional)">
+        </div>
+
+        <div class="input-group">
+          <i class="ri-phone-fill"></i>
+          <input type="tel" id="phone" placeholder="Phone Number / தொலைபேசி எண் (optional)">
+        </div>
+
+        <div class="input-group">
+          <i class="ri-alert-fill"></i>
+          <select id="disasterType" required>
+            <option value="">Select Disaster Type / பேரிடர் வகை தேர்வு</option>
+            <option value="Flood">Flood / வெள்ளம்</option>
+            <option value="Earthquake">Earthquake / நிலநடுக்கம்</option>
+            <option value="Fire">Fire / தீ</option>
+            <option value="Landslide">Landslide / நிலச்சரிவு</option>
+            <option value="Medical">Medical Emergency / மருத்துவ அவசரம்</option>
+            <option value="Other">Other / மற்றவை</option>
+          </select>
+        </div>
+
+        <div class="input-group location-row">
+          <i class="ri-map-pin-fill"></i>
+          <input type="text" id="location" placeholder="Your Location / உங்கள் இருப்பிடம்" required>
+          <button type="button" id="getLocation" title="Use my current location">
+            <i class="ri-navigation-fill"></i>
+          </button>
+        </div>
+
+        <!-- Map -->
+        <div id="map"></div>
+
+        <div class="input-group">
+          <i class="ri-pencil-fill"></i>
+          <textarea id="description" rows="3" placeholder="Describe the situation / நிலையை விவரிக்கவும்..." required></textarea>
+        </div>
+
+        <div class="input-group">
+          <i class="ri-image-add-fill"></i>
+          <input type="file" id="media" accept="image/*,video/*">
+        </div>
+
+        <button type="submit" class="sos-btn" id="send-en">🚨 SEND SOS ALERT</button>
+        <button type="submit" class="sos-btn hidden" id="send-ta">🚨 எஸ்.ஓ.எஸ் அனுப்பவும்</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>© 2025 Disaster Relief Support Platform</p>
+  </footer>
+  <button id="lang-toggle" class="lang-btn" title="Switch Language">தமிழ்</button>
+
+  <script src="lang.js"></script>
+
+</body>
+</html>
